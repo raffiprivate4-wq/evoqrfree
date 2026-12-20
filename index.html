@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Qrevo — Media, Link & Text to QR Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230d1b2a'/%3E%3Crect x='12' y='12' width='16' height='16' rx='4' fill='%2338bdf8'/%3E%3Crect x='36' y='12' width='16' height='16' rx='4' fill='%23f59e0b'/%3E%3Crect x='12' y='36' width='16' height='16' rx='4' fill='%23f59e0b'/%3E%3Crect x='36' y='36' width='16' height='16' rx='4' fill='%23e2e8f0'/%3E%3C/svg%3E">
+  <style>
+    :root{
+      --bg:#070d16;
+      --bg2:#0e1a2b;
+      --panel:rgba(16, 29, 48, 0.82);
+      --line:rgba(148, 163, 184, 0.18);
+      --ink:#f1f5f9;
+      --muted:#94a3b8;
+      --cyan:#38bdf8;
+      --mint:#2dd4bf;
+      --amber:#fbbf24;
+      --accent:linear-gradient(125deg,#38bdf8,#2dd4bf 55%,#fbbf24);
+      --shadow:0 24px 70px rgba(2, 6, 23, 0.55);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(56,189,248,.16), transparent 40%),
+        radial-gradient(circle at 86% 22%, rgba(251,191,36,.13), transparent 42%),
+        radial-gradient(circle at 50% 95%, rgba(45,212,191,.12), transparent 48%),
+        var(--bg);
+      color:var(--ink);
+      font-family:"Plus Jakarta Sans",sans-serif;
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+    button,input,textarea,select{font:inherit}
+    button{cursor:pointer;border:0}
+    code,.mono{font-family:"Space Mono",monospace}
+
+    /* Navbar - distinct from reference */
+    .topbar{
+      position:sticky;top:0;z-index:40;
+      height:74px;padding:0 clamp(16px,4vw,56px);
+      display:flex;align-items:center;justify-content:space-between;gap:14px;
+      background:rgba(7,13,22,.78);backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--line);
+    }
+    .brand{
+      display:inline-flex;align-items:center;gap:10px;text-decoration:none;
+      color:var(--ink);font-weight:800;letter-spacing:-.02em;font-size:20px;
+    }
+    .brand-mark{
+      width:36px;height:36px;border-radius:11px;display:grid;place-items:center;
+      background:var(--accent);color:#06101b;font-weight:900;font-size:15px;
+      box-shadow:0 8px 24px rgba(56,189,248,.28);
+    }
+    .brand span{color:var(--amber)}
+    nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    nav button{
+      background:transparent;color:var(--muted);padding:9px 14px;border-radius:12px;
+      font-size:12px;font-weight:700;letter-spacing:.06em;transition:.2s;
+    }
+    nav button:hover,nav button.active{color:var(--ink);background:rgba(56,189,248,.14)}
+    .cta-btn{
+      background:var(--accent);color:#06101b;padding:11px 18px;border-radius:13px;
+      font-weight:800;font-size:12px;letter-spacing:.05em;
+      box-shadow:0 10px 28px rgba(56,189,248,.22);transition:transform .2s,filter .2s;
+    }
+    .cta-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+
+    /* Hero - layout inspired by reference framing, totally different colors & geometric optics */
+    .hero{
+      position:relative;min-height:82vh;display:grid;place-items:center;
+      padding:72px 20px 64px;text-align:center;overflow:hidden;
+    }
+    .grid-bg{
+      position:absolute;inset:0;pointer-events:none;
+      background-image:
+        linear-gradient(to right, rgba(148,163,184,.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148,163,184,.06) 1px, transparent 1px);
+      background-size:44px 44px;
+      mask-image:radial-gradient(ellipse at 50% 45%, #000 35%, transparent 80%);
+    }
+    .scan-ring{
+      position:absolute;width:min(640px,92vw);aspect-ratio:1/1;border-radius:36px;
+      border:1px solid rgba(56,189,248,.2);
+      box-shadow:inset 0 0 80px rgba(45,212,191,.07);
+      animation:ringPulse 7s ease-in-out infinite;pointer-events:none;
+    }
+    @keyframes ringPulse{0%,100%{transform:scale(.96) rotate(0deg);opacity:.55}50%{transform:scale(1.03) rotate(2deg);opacity:1}}
+    .hero-inner{position:relative;z-index:2;max-width:820px}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:8px 16px;border-radius:999px;font-size:11px;font-weight:700;
+      letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);
+      background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.28);
+    }
+    .hero h1{
+      margin:24px 0 18px;font-weight:800;line-height:1.04;letter-spacing:-.035em;
+      font-size:clamp(42px,7vw,78px);
+    }
+    .hero h1 em{
+      font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;
+      background:var(--accent);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+    .hero p{
+      margin:0 auto 30px;max-width:610px;color:var(--muted);font-size:16px;line-height:1.75;
+    }
+    .hero-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+    .ghost-btn{
+      background:rgba(15,23,42,.75);color:var(--ink);border:1px solid var(--line);
+      padding:12px 20px;border-radius:13px;font-weight:700;font-size:13px;transition:.2s;
+    }
+    .ghost-btn:hover{border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.12)}
+    .hero-strip{
+      margin-top:36px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap;
+      font-size:11px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;
+    }
+    .hero-strip span{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+
+    /* Sections & Views */
+    .view{display:none;padding:34px clamp(16px,4vw,56px) 84px;max-width:1200px;margin:0 auto}
+    .view.active{display:block;animation:fadeUp .35s ease}
+    #view-home.active{display:block;padding:0 0 72px;max-width:none}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+    .section-box{max-width:1200px;margin:24px auto 0;padding:0 clamp(16px,4vw,56px)}
+    .sec-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+    .sec-head h2{margin:6px 0 0;font-size:clamp(26px,3.6vw,38px);letter-spacing:-.025em}
+    .muted{color:var(--muted)}
+    .small{font-size:12px}
+
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .card{
+      background:var(--panel);border:1px solid var(--line);border-radius:20px;
+      padding:22px;box-shadow:var(--shadow);backdrop-filter:blur(12px);
+    }
+    .step-num{
+      display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;
+      background:rgba(56,189,248,.14);color:var(--cyan);font-weight:800;font-size:13px;
+      border:1px solid rgba(56,189,248,.3);
+    }
+    .card h3{margin:12px 0 6px;font-size:19px}
+
+    /* Builder */
+    .mode-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+    .mode-tab{
+      background:rgba(15,23,42,.75);color:var(--muted);border:1px solid var(--line);
+      padding:10px 16px;border-radius:12px;font-weight:700;font-size:13px;transition:.2s;
+    }
+    .mode-tab.active{color:#06101b;background:var(--accent);border-color:transparent}
+    .builder-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+    .field{margin-bottom:14px}
+    .field label{display:block;font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:6px;letter-spacing:.03em}
+    .field input,.field textarea,.field select{
+      width:100%;background:rgba(7,13,22,.82);color:var(--ink);
+      border:1px solid var(--line);border-radius:13px;padding:12px 14px;outline:none;
+    }
+    .field input:focus,.field textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+    .field textarea{min-height:110px;resize:vertical}
+
+    .dropzone{
+      border:1.5px dashed rgba(56,189,248,.45);border-radius:16px;padding:24px 16px;
+      text-align:center;background:rgba(7,13,22,.55);cursor:pointer;transition:.2s;
+    }
+    .dropzone:hover{border-color:var(--amber);background:rgba(56,189,248,.07)}
+    .media-preview{
+      margin-top:12px;border-radius:14px;overflow:hidden;border:1px solid var(--line);
+      background:#050a11;display:none;
+    }
+    .media-preview.show{display:block}
+    .media-preview img,.media-preview video{width:100%;max-height:240px;object-fit:contain;display:block}
+
+    .qr-stage{
+      text-align:center;position:sticky;top:94px;
+    }
+    .qr-frame{
+      width:248px;height:248px;margin:12px auto;border-radius:24px;
+      background:#ffffff;padding:16px;display:grid;place-items:center;
+      box-shadow:0 18px 45px rgba(0,0,0,.45);position:relative;overflow:hidden;
+    }
+    #qrBox{
+      width:214px;height:214px;display:grid;place-items:center;overflow:hidden;position:relative;
+    }
+    #qrBox canvas{display:none!important}
+    #qrBox img{
+      width:214px!important;height:214px!important;max-width:100%!important;max-height:100%!important;
+      object-fit:contain!important;display:block!important;border-radius:6px;
+    }
+    .payload-box{
+      background:rgba(7,13,22,.85);border:1px solid var(--line);border-radius:12px;
+      padding:10px 12px;font-size:11px;color:#bae6fd;word-break:break-all;text-align:left;
+      margin-bottom:12px;
+    }
+    .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+    .btn-row button{flex:1;min-width:120px}
+    .btn-dark{
+      background:rgba(30,41,59,.9);color:var(--ink);border:1px solid var(--line);
+      padding:11px 14px;border-radius:12px;font-weight:700;font-size:13px;
+    }
+    .btn-dark:hover{border-color:var(--cyan)}
+
+    /* History */
+    .history-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .hist-card{
+      background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;
+      display:flex;flex-direction:column;gap:10px;
+    }
+    .hist-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .badge{
+      font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+      padding:4px 9px;border-radius:999px;background:rgba(56,189,248,.16);color:var(--cyan);
+    }
+    .hist-qr{
+      width:96px;height:96px;background:#fff;border-radius:12px;padding:6px;
+      display:grid;place-items:center;margin:2px auto;overflow:hidden;
+    }
+    .hist-qr canvas{display:none!important}
+    .hist-qr img{width:84px!important;height:84px!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;display:block!important}
+
+    /* Loading Overlay */
+    .loader{
+      position:fixed;inset:0;z-index:120;display:none;place-items:center;
+      background:rgba(5,10,17,.9);backdrop-filter:blur(12px);text-align:center;padding:20px;
+    }
+    .loader.show{display:grid}
+    .loader-box{
+      width:min(340px,92vw);padding:32px 26px;border-radius:24px;
+      background:var(--panel);border:1px solid rgba(56,189,248,.3);box-shadow:var(--shadow);
+    }
+    .spinner{
+      width:58px;height:58px;margin:0 auto 16px;border-radius:18px;
+      border:3px solid rgba(56,189,248,.2);border-top-color:var(--cyan);border-right-color:var(--amber);
+      animation:spin .85s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .toast{
+      position:fixed;bottom:22px;left:50%;transform:translate(-50%,16px);
+      background:#0f172a;color:var(--ink);border:1px solid rgba(56,189,248,.45);
+      padding:11px 18px;border-radius:999px;font-size:13px;font-weight:700;
+      opacity:0;pointer-events:none;transition:.25s;z-index:140;
+    }
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+
+    footer{
+      border-top:1px solid var(--line);padding:26px 20px;text-align:center;
+      color:var(--muted);font-size:12px;margin-top:40px;
+    }
+
+    @media(max-width:900px){
+      .builder-grid,.grid-3,.history-grid{grid-template-columns:1fr}
+      .qr-stage{position:static}
+    }
+    @media(max-width:640px){
+      .topbar{height:auto;padding:12px 16px;flex-wrap:wrap}
+      nav{width:100%;justify-content:space-between;order:3}
+      nav button{padding:7px 9px;font-size:10px}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" onclick="switchView('home')">
+      <span class="brand-mark">LQ</span>
+      <span>Qr<span>Evo</span></span>
+    </a>
+    <nav>
+      <button id="nav-home" class="active" onclick="switchView('home')">HOME</button>
+      <button id="nav-studio" onclick="openStudioWithLoader()">BUAT QR</button>
+      <button id="nav-guide" onclick="switchView('guide')">TATA CARA</button>
+      <button id="nav-history" onclick="switchView('history')">RIWAYAT</button>
+    </nav>
+    <button class="cta-btn" onclick="openStudioWithLoader()">BUAT QR SEKARANG ✦</button>
+  </header>
+
+  <!-- HOME -->
+  <section id="view-home" class="view active">
+    <div class="hero">
+      <div class="grid-bg"></div>
+      <div class="scan-ring"></div>
+      <div class="hero-inner">
+        <div class="pill">✦ MEDIA · LINK · TEXT TO QR STUDIO ✦</div>
+        <h1>Ubah video, foto &amp; link jadi <em>QR instan.</em></h1>
+        <p>Buat QR yang benar-benar bisa dipindai kamera HP untuk teks, halaman web, atau unggahan foto/video. Setiap hasil otomatis tersimpan di riwayat dan bisa diunduh.</p>
+        <div class="hero-actions">
+          <button class="cta-btn" style="padding:14px 24px;font-size:13px" onclick="openStudioWithLoader()">BUAT QR SEKARANG →</button>
+          <button class="ghost-btn" onclick="switchView('guide')">TATA CARA KERJA</button>
+        </div>
+        <div class="hero-strip">
+          <span>TEXT TO QR</span>
+          <span>WEB TO QR</span>
+          <span>FOTO / VIDEO TO QR</span>
+          <span>RIWAYAT OTOMATIS</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="sec-head">
+        <div>
+          <div class="pill">TATA CARA KERJA</div>
+          <h2>Tiga langkah langsung jadi.</h2>
+        </div>
+        <button class="ghost-btn" onclick="openStudioWithLoader()">Coba di Studio →</button>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="step-num">01</div>
+          <h3>Pilih Mode Input</h3>
+          <p class="muted small">Tentukan apakah mau buat QR dari teks pendek, link website, atau upload foto/video.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">02</div>
+          <h3>Generate &amp; Uji Scan</h3>
+          <p class="muted small">Sistem merakit payload QR yang valid dan menampilkan kode siap pindai di layar.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">03</div>
+          <h3>Simpan &amp; Kelola Riwayat</h3>
+          <p class="muted small">Unduh PNG QR ke perangkat lalu pantau semua hasil di menu Riwayat lokal browser.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDIO / BUAT QR -->
+  <section id="view-studio" class="view">
+    <div class="sec-head">
+      <div>
+        <div class="pill">QR GENERATOR STUDIO</div>
+        <h2 style="margin-top:8px">Buat QR Sekarang</h2>
+        <p class="muted small">Untuk foto/video, masukkan URL hosting publik (atau upload lokal untuk preview; file besar tidak bisa masuk langsung ke dalam matriks QR).</p>
+      </div>
+      <button class="ghost-btn" onclick="switchView('history')">Lihat Riwayat (<span id="histCount">0</span>)</button>
+    </div>
+
+    <div class="mode-tabs">
+      <button id="tab-text" class="mode-tab active" onclick="setMode('text')">Text to QR</button>
+      <button id="tab-web" class="mode-tab" onclick="setMode('web')">Web to QR</button>
+      <button id="tab-media" class="mode-tab" onclick="setMode('media')">Foto / Video to QR</button>
+    </div>
+
+    <div class="builder-grid">
+      <div class="card">
+        <div class="field">
+          <label>Label / Judul QR</label>
+          <input id="qrLabel" placeholder="Contoh: Video Recap Classmeet" value="Recap Momen">
+        </div>
+
+        <div id="panel-text" class="field">
+          <label>Isi Teks</label>
+          <textarea id="qrText" placeholder="Tulis pesan, catatan, atau kode rahasia...">Halo! Ini QR dari LumaQR yang siap dipindai.</textarea>
+        </div>
+
+        <div id="panel-web" class="field" style="display:none">
+          <label>Alamat Website (URL)</label>
+          <input id="qrUrl" placeholder="https://contoh.vercel.app" value="https://lumabooth.vercel.app/">
+        </div>
+
+        <div id="panel-media" style="display:none">
+          <div class="field">
+            <label>Upload Foto atau Video (Preview &amp; Metadata)</label>
+            <div class="dropzone" onclick="document.getElementById('mediaInput').click()">
+              <div style="font-size:28px">🎬</div>
+              <div style="font-weight:700;margin-top:6px">Klik untuk pilih foto / video</div>
+              <div class="muted small" id="mediaMeta">Mendukung JPG, PNG, WEBP, MP4, WEBM</div>
+            </div>
+            <input id="mediaInput" type="file" accept="image/*,video/*" style="display:none" onchange="handleMediaFile(this)">
+            <div id="mediaPreview" class="media-preview"></div>
+          </div>
+          <div class="field">
+            <label>URL Publik Foto / Video (wajib diisi agar bisa di-scan HP lain)</label>
+            <input id="mediaPublicUrl" placeholder="https://.../video-kamu.mp4">
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-top:18px">
+          <button class="cta-btn" style="flex:2" onclick="generateAndSaveQR()">Generate &amp; Simpan ke Riwayat ✦</button>
+          <button class="btn-dark" onclick="switchView('guide')">Tata Cara</button>
+        </div>
+      </div>
+
+      <div class="card qr-stage">
+        <div class="badge" id="qrModeBadge">TEXT TO QR</div>
+        <div class="qr-frame">
+          <div id="qrBox"></div>
+        </div>
+        <div class="payload-box" id="payloadText">-</div>
+        <div class="btn-row">
+          <button class="btn-dark" onclick="downloadActiveQR()">Unduh PNG</button>
+          <button class="btn-dark" onclick="copyPayload()">Salin Isi QR</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TATA CARA KERJA -->
+  <section id="view-guide" class="view">
+    <div class="sec-head">
+      <div>
+        <div class="pill">PANDUAN LENGKAP</div>
+        <h2 style="margin-top:8px">Tata Cara Kerja LumaQR</h2>
+      </div>
+      <button class="cta-btn" onclick="openStudioWithLoader()">Mulai Buat QR →</button>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="step-num">A</div>
+        <h3>Text to QR</h3>
+        <p class="muted small">Cocok untuk catatan singkat, Wi-Fi info, atau kode. Teks langsung di-encode ke dalam pola QR.</p>
+      </div>
+      <div class="card">
+        <div class="step-num">B</div>
+        <h3>Web to QR</h3>
+        <p class="muted small">Masukkan URL lengkap berawalan <code>https://</code> agar kamera HP langsung membuka browser.</p>
+      </div>
+      <div class="card">
+        <div class="step-num">C</div>
+        <h3>Foto / Video to QR</h3>
+        <p class="muted small">Karena QR tidak menyimpan file video mentah, unggah media ke host publik lalu tempel URL-nya agar bisa dibuka perangkat lain.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIWAYAT -->
+  <section id="view-history" class="view">
+    <div class="sec-head">
+      <div>
+        <div class="pill">ARSIP LOKAL</div>
+        <h2 style="margin-top:8px">Riwayat QR yang Dihasilkan</h2>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="cta-btn" onclick="openStudioWithLoader()">＋ Buat QR Baru</button>
+        <button class="ghost-btn" onclick="clearHistory()">Hapus Semua</button>
+      </div>
+    </div>
+    <div id="historyList" class="history-grid"></div>
+  </section>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loader" class="loader">
+    <div class="loader-box">
+      <div class="spinner"></div>
+      <div style="font-weight:800;font-size:18px" id="loaderTitle">Menyiapkan LumaQR Studio...</div>
+      <div class="muted small" style="margin-top:6px">Menginisialisasi encoder QR &amp; ruang kerja</div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <footer>
+    LumaQR Studio · Text, Web &amp; Media to QR · Penyimpanan Riwayat Lokal Browser
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'lumaqr_history_v1';
+    let currentMode = 'text';
+    let activePayload = '';
+    let activeLabel = 'Recap Momen';
+    let uploadedObjectUrl = '';
+
+    function toast(msg){
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(()=>el.classList.remove('show'), 2300);
+    }
+
+    function switchView(name){
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      const target = document.getElementById('view-' + name);
+      if(target) target.classList.add('active');
+      document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+      const nav = document.getElementById('nav-' + name);
+      if(nav) nav.classList.add('active');
+      if(name === 'history') renderHistory();
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    function openStudioWithLoader(){
+      const loader = document.getElementById('loader');
+      document.getElementById('loaderTitle').textContent = 'Menyiapkan LumaQR Studio...';
+      loader.classList.add('show');
+      setTimeout(()=>{
+        loader.classList.remove('show');
+        switchView('studio');
+        renderQRPreview(buildPayload(), 'qrBox');
+      }, 650);
+    }
+
+    function setMode(mode){
+      currentMode = mode;
+      ['text','web','media'].forEach(m=>{
+        document.getElementById('tab-'+m).classList.toggle('active', m===mode);
+        document.getElementById('panel-'+m).style.display = m===mode ? 'block' : 'none';
+      });
+      const badges = {text:'TEXT TO QR', web:'WEB TO QR', media:'FOTO / VIDEO TO QR'};
+      document.getElementById('qrModeBadge').textContent = badges[mode];
+      renderQRPreview(buildPayload(), 'qrBox');
+    }
+
+    function handleMediaFile(input){
+      const file = input.files && input.files[0];
+      if(!file) return;
+      if(uploadedObjectUrl) URL.revokeObjectURL(uploadedObjectUrl);
+      uploadedObjectUrl = URL.createObjectURL(file);
+      const sizeMb = (file.size / (1024*1024)).toFixed(2);
+      document.getElementById('mediaMeta').textContent = `${file.name} (${sizeMb} MB)`;
+
+      const prev = document.getElementById('mediaPreview');
+      prev.innerHTML = file.type.startsWith('video/')
+        ? `<video src="${uploadedObjectUrl}" controls playsinline></video>`
+        : `<img src="${uploadedObjectUrl}" alt="Preview media">`;
+      prev.classList.add('show');
+
+      if(!document.getElementById('qrLabel').value.trim()){
+        document.getElementById('qrLabel').value = file.name;
+      }
+      toast('Media siap di-preview. Tempel URL publik agar bisa dipindai HP lain.');
+    }
+
+    function buildPayload(){
+      if(currentMode === 'text'){
+        return (document.getElementById('qrText').value || '').trim() || 'LumaQR';
+      }
+      if(currentMode === 'web'){
+        let u = (document.getElementById('qrUrl').value || '').trim();
+        if(!u) return 'https://lumabooth.vercel.app/';
+        if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+        return u;
+      }
+      const pub = (document.getElementById('mediaPublicUrl').value || '').trim();
+      if(pub) return /^https?:\/\//i.test(pub) ? pub : 'https://' + pub;
+      return 'lumaqr://media-preview?label=' + encodeURIComponent((document.getElementById('qrLabel').value || 'media').trim());
+    }
+
+    let qrRenderSeq = 0;
+    function renderQRPreview(text, containerId){
+      const box = document.getElementById(containerId);
+      if(!box) return;
+      const seq = ++qrRenderSeq;
+      activePayload = text;
+      const payloadEl = document.getElementById('payloadText');
+      if(payloadEl) payloadEl.textContent = text;
+      box.innerHTML = '';
+
+      const holder = document.createElement('div');
+      holder.style.display = 'none';
+      box.appendChild(holder);
+
+      try{
+        if(window.QRCode){
+          new QRCode(holder, {
+            text: text,
+            width: 428,
+            height: 428,
+            colorDark: '#070d16',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+          setTimeout(()=>{
+            if(seq !== qrRenderSeq) return;
+            const canvas = holder.querySelector('canvas');
+            const qrImg = holder.querySelector('img');
+            const out = document.createElement('img');
+            out.alt = 'QR Code';
+            if(canvas && canvas.width > 0){
+              out.src = canvas.toDataURL('image/png');
+              box.innerHTML = '';
+              box.appendChild(out);
+            } else if(qrImg && qrImg.src){
+              out.src = qrImg.src;
+              box.innerHTML = '';
+              box.appendChild(out);
+            } else {
+              out.src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=' + encodeURIComponent(text);
+              box.innerHTML = '';
+              box.appendChild(out);
+            }
+          }, 120);
+        } else {
+          const out = document.createElement('img');
+          out.alt = 'QR Code';
+          out.src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=' + encodeURIComponent(text);
+          box.appendChild(out);
+        }
+      }catch(e){
+        box.textContent = 'Gagal merender QR';
+      }
+    }
+
+    function getHistory(){
+      try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+      catch(e){ return []; }
+    }
+
+    function generateAndSaveQR(){
+      const loader = document.getElementById('loader');
+      document.getElementById('loaderTitle').textContent = 'Menggenerate QR...';
+      loader.classList.add('show');
+
+      setTimeout(()=>{
+        const payload = buildPayload();
+        const label = (document.getElementById('qrLabel').value || 'Tanpa Judul').trim();
+        activeLabel = label;
+        renderQRPreview(payload, 'qrBox');
+
+        const arr = getHistory();
+        arr.unshift({
+          id: 'qr-' + Date.now().toString(36),
+          mode: currentMode,
+          label,
+          payload,
+          createdAt: new Date().toISOString()
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(arr.slice(0, 60)));
+        updateHistCount();
+
+        loader.classList.remove('show');
+        toast('QR berhasil dibuat & disimpan ke Riwayat!');
+      }, 450);
+    }
+
+    function updateHistCount(){
+      document.getElementById('histCount').textContent = getHistory().length;
+    }
+
+    function renderHistory(){
+      const list = getHistory();
+      const wrap = document.getElementById('historyList');
+      updateHistCount();
+      if(!list.length){
+        wrap.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center"><p class="muted">Belum ada riwayat QR. Buat QR pertama kamu di menu Buat QR.</p></div>';
+        return;
+      }
+      wrap.innerHTML = list.map((item, idx)=>`
+        <article class="hist-card">
+          <div class="hist-top">
+            <span class="badge">${item.mode.toUpperCase()}</span>
+            <span class="muted small">${new Date(item.createdAt).toLocaleDateString('id-ID')}</span>
+          </div>
+          <div style="font-weight:800;font-size:16px">${escapeHtml(item.label)}</div>
+          <div class="hist-qr" id="hist-qr-${idx}"></div>
+          <div class="payload-box" style="margin:0">${escapeHtml(item.payload)}</div>
+          <div class="btn-row">
+            <button class="btn-dark" onclick="copyText(${JSON.stringify(item.payload)})">Salin</button>
+            <button class="btn-dark" onclick="loadToStudio(${idx})">Buka</button>
+          </div>
+        </article>
+      `).join('');
+
+      list.forEach((item, idx)=>{
+        const el = document.getElementById('hist-qr-' + idx);
+        if(!el || !window.QRCode) return;
+        const holder = document.createElement('div');
+        holder.style.display = 'none';
+        el.appendChild(holder);
+        new QRCode(holder, {
+          text: item.payload,
+          width: 240,
+          height: 240,
+          colorDark: '#070d16',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+        setTimeout(()=>{
+          const c = holder.querySelector('canvas');
+          const img = document.createElement('img');
+          img.alt = 'QR';
+          img.src = (c && c.width > 0) ? c.toDataURL('image/png') : ('https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=' + encodeURIComponent(item.payload));
+          el.innerHTML = '';
+          el.appendChild(img);
+        }, 120);
+      });
+    }
+
+    function loadToStudio(idx){
+      const item = getHistory()[idx];
+      if(!item) return;
+      switchView('studio');
+      setMode(item.mode);
+      document.getElementById('qrLabel').value = item.label;
+      if(item.mode === 'text') document.getElementById('qrText').value = item.payload;
+      if(item.mode === 'web') document.getElementById('qrUrl').value = item.payload;
+      if(item.mode === 'media') document.getElementById('mediaPublicUrl').value = item.payload;
+      renderQRPreview(item.payload, 'qrBox');
+    }
+
+    function clearHistory(){
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+      toast('Riwayat dibersihkan.');
+    }
+
+    function downloadActiveQR(){
+      const img = document.querySelector('#qrBox img');
+      if(img && img.src){
+        const a = document.createElement('a');
+        a.href = img.src;
+        a.download = (activeLabel || 'lumaqr').toLowerCase().replace(/[^a-z0-9]+/g,'-') + '.png';
+        a.target = '_blank';
+        a.click();
+        return;
+      }
+      const canvas = document.querySelector('#qrBox canvas');
+      if(canvas){
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = (activeLabel || 'lumaqr').toLowerCase().replace(/[^a-z0-9]+/g,'-') + '.png';
+        a.click();
+        return;
+      }
+      toast('QR belum siap diunduh.');
+    }
+
+    function copyText(txt){
+      navigator.clipboard?.writeText(txt).then(()=>toast('Isi QR disalin!')).catch(()=>toast(txt));
+    }
+    function copyPayload(){ copyText(activePayload || buildPayload()); }
+
+    function escapeHtml(s){
+      return String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    updateHistCount();
+    renderQRPreview(buildPayload(), 'qrBox');
+  </script>
+</body>
+</html>
